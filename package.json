@@ -1,0 +1,16 @@
+{
+  "name": "hangul-document-translator",
+  "version": "1.0.0",
+  "description": "PDF-only document translator with progress tracking and editable review using Hermes Agent.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/smoke_test.js"
+  },
+  "dependencies": {
+    "adm-zip": "latest",
+    "express": "latest",
+    "mammoth": "latest",
+    "multer": "latest"
+  }
+}

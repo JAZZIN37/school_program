@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PDF 문서 번역기</title>
+  <style>
+    :root {
+      --bg:#f5f7fb; --card:#fff; --ink:#1f2937; --muted:#6b7280;
+      --brand:#2563eb; --brand2:#1d4ed8; --line:#dbe3f0;
+      --ok:#047857; --danger:#b91c1c; --notice:#92400e; --progress:#0ea5e9;
+      font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(135deg,#eef4ff,var(--bg));color:var(--ink)}
+    header{padding:34px 22px 22px;text-align:center}
+    header h1{margin:0 0 10px;font-size:clamp(28px,4vw,42px);letter-spacing:-.04em}
+    header p{margin:0;color:var(--muted);line-height:1.6}
+    main{width:min(1180px,calc(100% - 28px));margin:0 auto 48px;display:grid;gap:18px}
+    .card{background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:22px;box-shadow:0 20px 60px rgba(31,41,55,.08);padding:22px}
+    .row{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    @media(max-width:820px){.row,.grid{grid-template-columns:1fr}}
+    label{display:block;font-weight:800;margin-bottom:8px}
+    select,input[type="text"],input[type="file"],button,textarea{width:100%;font:inherit;border-radius:14px;border:1px solid var(--line);padding:12px 14px;background:#fff}
+    input[type="file"]{height:47px;padding:8px 14px;border-style:dashed}
+    button{border:0;background:var(--brand);color:#fff;font-weight:800;cursor:pointer;box-shadow:0 10px 22px rgba(37,99,235,.22)}
+    button:hover{background:var(--brand2)}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .secondary{background:#111827;box-shadow:none}
+    .save{width:auto;min-width:180px;background:#047857;box-shadow:none}
+    .save:hover{background:#065f46}
+    .hint,.meta{color:var(--muted);font-size:14px;line-height:1.55}
+    .hint{margin-top:8px}.meta{margin-top:10px}
+    .custom-language{display:none}.custom-language.show{display:block}
+    .notice{display:none;margin-top:14px;padding:12px 14px;border-radius:14px;border:1px solid #fcd34d;background:#fffbeb;color:var(--notice);font-size:14px;line-height:1.55}
+    .notice.show{display:block}
+    .status{padding:12px 14px;border-radius:14px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;line-height:1.5;display:none}
+    .status.show{display:block}.status.error{background:#fef2f2;border-color:#fecaca;color:var(--danger)}.status.ok{background:#ecfdf5;border-color:#a7f3d0;color:var(--ok)}
+    .progress-panel{display:none;margin-top:16px;padding:16px;border:1px solid #bae6fd;background:#f0f9ff;border-radius:16px}.progress-panel.show{display:block}
+    .progress-head{display:flex;justify-content:space-between;gap:14px;align-items:center;margin-bottom:10px;font-weight:800}
+    .progress-track{height:18px;background:#dbeafe;border-radius:999px;overflow:hidden;border:1px solid #bfdbfe}
+    #progressBar{height:100%;width:0;background:linear-gradient(90deg,var(--brand),var(--progress));transition:width .35s ease}
+    #progressStage{margin-top:9px;color:#075985;font-size:14px;min-height:22px}
+    .downloads{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.downloads button{width:auto;padding:11px 16px}
+    #downloadStatus{display:none;margin-top:12px;padding:11px 13px;border-radius:12px;background:#f8fafc;border:1px solid var(--line);color:#334155;font-size:14px;line-height:1.5}#downloadStatus.show{display:block}
+    .field-head,.editor-actions{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+    .field-head{flex-wrap:wrap;margin-bottom:8px}.field-head label{margin:0}
+    .field-note{margin:0;color:var(--muted);font-size:12px;line-height:1.35;text-align:right;white-space:nowrap}
+    .editor-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-end;margin-bottom:0}.editor-head label{margin:0}
+    .editor-actions{justify-content:flex-end;flex:1;flex-wrap:nowrap}.editor-actions .save{flex:0 0 auto;padding:6px 14px}
+    .inline-guide{margin:0;color:var(--muted);font-size:10px;line-height:1.1;text-align:right;white-space:nowrap}
+    @media(max-width:820px){.field-note,.inline-guide{white-space:normal}.editor-actions{flex-wrap:wrap}}
+    textarea{min-height:470px;height:470px;resize:vertical;line-height:1.65;white-space:pre-wrap}
+    #sourceText{margin-top:4px}
+    #translatedText{border:2px solid #93c5fd;background:#fff}#translatedText.dirty{border-color:#f59e0b;background:#fffbeb}
+    .edit-guide{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#eff6ff;color:#1e40af;font-size:14px;line-height:1.55}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>PDF 문서 번역기</h1>
+    <p>PDF 파일만 업로드하여 번역하고, 문맥을 검토·수정한 뒤 번역본 PDF로 내려받습니다.</p>
+  </header>
+  <main>
+    <section class="card">
+      <form id="translateForm">
+        <div class="row">
+          <div>
+            <div class="field-head">
+              <label for="document">PDF 파일 업로드</label>
+              <div class="field-note">PDF 파일만 지원 · 최대 40MB</div>
+            </div>
+            <input id="document" name="document" type="file" accept=".pdf" required />
+          </div>
+          <div>
+            <label for="targetLanguage">번역할 언어</label>
+            <select id="targetLanguage" name="targetLanguage">
+              <option value="Russian">러시아어</option><option value="Simplified Chinese">중국어 간체</option>
+              <option value="Traditional Chinese">중국어 번체</option><option value="English">영어</option>
+              <option value="Japanese">일본어</option><option value="Vietnamese">베트남어</option>
+              <option value="Thai">태국어</option><option value="Mongolian">몽골어</option>
+              <option value="Arabic">아랍어</option><option value="Spanish">스페인어</option>
+              <option value="custom">직접 입력</option>
+            </select>
+            <input type="hidden" name="sourceLanguage" value="Korean" />
+            <div id="customLanguageBox" class="custom-language">
+              <label for="customLanguage">언어 직접 입력</label>
+              <input id="customLanguage" name="customLanguage" type="text" placeholder="예: Ukrainian" />
+            </div>
+          </div>
+          <div><label>&nbsp;</label><button id="submitBtn" type="submit">PDF 번역 시작</button></div>
+        </div>
+      </form>
+      <div id="outputNotice" class="notice" role="note"></div>
+      <div id="progressPanel" class="progress-panel" aria-live="polite">
+        <div class="progress-head"><span>번역 진행 상황</span><span id="progressPercent">0%</span></div>
+        <div class="progress-track"><div id="progressBar"></div></div>
+        <div id="progressStage">작업 대기 중</div>
+      </div>
+      <div id="status" class="status"></div>
+      <div id="meta" class="meta"></div>
+      <div class="downloads"><button id="downloadPdf" class="secondary" type="button" style="display:none">번역본 PDF 다운로드</button></div>
+      <div id="downloadStatus" role="status"></div>
+    </section>
+    <section class="grid">
+      <div class="card">
+        <label for="sourceText">PDF 원문 추출 결과</label>
+        <textarea id="sourceText" readonly placeholder="PDF를 업로드하고 번역을 시작하면 원문이 표시됩니다."></textarea>
+      </div>
+      <div class="card">
+        <div class="editor-head"><label for="translatedText">번역 결과 검토·수정</label><div class="editor-actions"><button id="saveTranslation" class="save" type="button" disabled>수정 내용 저장</button><div class="inline-guide">저장 후 반영됩니다.</div></div></div>
+        <textarea id="translatedText" placeholder="번역 결과가 표시됩니다. 번역 완료 후 직접 수정할 수 있습니다."></textarea>
+      </div>
+    </section>
+  </main>
+  <script>
+    const form=document.getElementById('translateForm');
+    const documentInput=document.getElementById('document');
+    const targetLanguage=document.getElementById('targetLanguage');
+    const customLanguageBox=document.getElementById('customLanguageBox');
+    const customLanguage=document.getElementById('customLanguage');
+    const submitBtn=document.getElementById('submitBtn');
+    const saveTranslation=document.getElementById('saveTranslation');
+    const sourceText=document.getElementById('sourceText');
+    const translatedText=document.getElementById('translatedText');
+    const statusBox=document.getElementById('status');
+    const outputNotice=document.getElementById('outputNotice');
+    const metaBox=document.getElementById('meta');
+    const progressPanel=document.getElementById('progressPanel');
+    const progressBar=document.getElementById('progressBar');
+    const progressPercent=document.getElementById('progressPercent');
+    const progressStage=document.getElementById('progressStage');
+    const downloadPdf=document.getElementById('downloadPdf');
+    const downloadStatus=document.getElementById('downloadStatus');
+    let currentJobId=null,lastResult=null,pollingToken=0,savedText='';
+
+    targetLanguage.addEventListener('change',()=>{customLanguageBox.classList.toggle('show',targetLanguage.value==='custom');if(targetLanguage.value==='custom')customLanguage.focus()});
+    documentInput.addEventListener('change',()=>{
+      const file=documentInput.files[0];
+      const valid=Boolean(file)&&file.name.toLowerCase().endsWith('.pdf');
+      outputNotice.textContent=valid?'PDF 원본의 페이지와 배치를 유지하여 번역 PDF를 생성합니다.':'PDF 파일만 선택해 주세요.';
+      outputNotice.classList.toggle('show',Boolean(file));
+      if(file&&!valid){documentInput.value='';setStatus('PDF 파일만 업로드할 수 있습니다.','error')}
+    });
+    translatedText.addEventListener('input',()=>{const dirty=Boolean(lastResult)&&translatedText.value!==savedText;translatedText.classList.toggle('dirty',dirty);saveTranslation.disabled=!dirty;if(dirty)setStatus('수정 내용이 아직 저장되지 않았습니다.','')});
+
+    form.addEventListener('submit',async event=>{
+      event.preventDefault();
+      const file=documentInput.files[0];
+      if(!file||!file.name.toLowerCase().endsWith('.pdf'))return setStatus('PDF 파일만 업로드할 수 있습니다.','error');
+      const token=++pollingToken;currentJobId=null;lastResult=null;savedText='';sourceText.value='';translatedText.value='';translatedText.classList.remove('dirty');saveTranslation.disabled=true;submitBtn.disabled=true;setDownloads(false);setDownloadStatus('');metaBox.textContent='';updateProgress(0,'PDF를 서버로 보내고 있습니다.');setStatus('PDF 번역 작업을 시작하고 있습니다.','');
+      try{
+        const response=await fetch('/api/jobs',{method:'POST',body:new FormData(form)});const json=await readJson(response);if(!response.ok||!json.ok)throw new Error(json.error||'PDF 번역 작업을 시작하지 못했습니다.');currentJobId=json.jobId;await pollJob(json.jobId,token)
+      }catch(err){setStatus(err.message||String(err),'error');submitBtn.disabled=false}
+    });
+
+    async function pollJob(jobId,token){
+      while(token===pollingToken&&currentJobId===jobId){const response=await fetch(`/api/jobs/${encodeURIComponent(jobId)}`,{cache:'no-store'});const job=await readJson(response);if(!response.ok||!job.ok)throw new Error(job.error||'번역 진행 상태를 확인하지 못했습니다.');updateProgress(job.progress,job.stage);if(job.status==='failed')throw new Error(job.error||'PDF 번역 작업이 실패했습니다.');if(job.status==='completed'){applyCompletedResult(job.result);submitBtn.disabled=false;return}await delay(700)}
+    }
+    function applyCompletedResult(result){lastResult=result;savedText=result.translatedText||'';sourceText.value=result.sourceText||'';translatedText.value=savedText;translatedText.classList.remove('dirty');saveTranslation.disabled=true;metaBox.textContent=`파일: ${result.filename} | 번역 항목: ${result.paragraphCount} | 엔진: ${result.engine}`;setStatus(result.edited?'수정 번역본 PDF 저장이 완료되었습니다.':'번역이 완료되었습니다. 문맥을 확인하고 필요한 부분을 수정한 뒤 저장하세요.','ok');setDownloads(true)}
+
+    saveTranslation.addEventListener('click',async()=>{
+      if(!currentJobId||!lastResult)return;const text=translatedText.value.trim();if(!text)return setStatus('저장할 번역 내용을 입력해 주세요.','error');saveTranslation.disabled=true;submitBtn.disabled=true;setDownloads(false);setDownloadStatus('');updateProgress(92,'수정한 번역 내용으로 PDF를 다시 만들고 있습니다.');setStatus('수정 내용을 저장하는 중입니다.','');
+      try{const response=await fetch(`/api/jobs/${encodeURIComponent(currentJobId)}/save`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({translatedText:translatedText.value})});const json=await readJson(response);if(!response.ok||!json.ok)throw new Error(json.error||'수정 내용을 저장하지 못했습니다.');updateProgress(json.progress||100,json.stage||'수정본 PDF 저장 완료');applyCompletedResult(json.result)}catch(err){setStatus(err.message||String(err),'error');saveTranslation.disabled=false}finally{submitBtn.disabled=false}
+    });
+
+    downloadPdf.addEventListener('click',async()=>{
+      if(!currentJobId||!lastResult)return;downloadPdf.disabled=true;setDownloadStatus('PDF 다운로드 파일을 준비하고 있습니다...');
+      try{const response=await fetch(`/api/jobs/${encodeURIComponent(currentJobId)}/download/pdf`);if(!response.ok){const json=await readJson(response);throw new Error(json.error||'PDF 다운로드에 실패했습니다.')}const blob=await response.blob();const filename=responseFilename(response,lastResult.translatedPdfFilename||'translation.pdf');const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),30000);setDownloadStatus(`PDF 다운로드를 시작했습니다: ${filename} · 브라우저 다운로드 아이콘에서 저장 완료 여부를 확인하세요.`)}catch(err){setDownloadStatus(`PDF 다운로드 실패: ${err.message||String(err)}`,true)}finally{downloadPdf.disabled=false}
+    });
+
+    function updateProgress(percent,stage){const value=Math.max(0,Math.min(100,Math.round(Number(percent)||0)));progressPanel.classList.add('show');progressBar.style.width=`${value}%`;progressPercent.textContent=`${value}%`;progressStage.textContent=stage||''}
+    function setStatus(message,type){statusBox.textContent=message;statusBox.className='status show'+(type?' '+type:'')}
+    function setDownloads(show){downloadPdf.style.display=show?'':'none'}
+    function setDownloadStatus(message,isError=false){downloadStatus.textContent=message;downloadStatus.classList.toggle('show',Boolean(message));downloadStatus.style.color=isError?'var(--danger)':'#334155'}
+    function responseFilename(response,fallback){const value=response.headers.get('content-disposition')||'';const utf=value.match(/filename\*=UTF-8''([^;]+)/i);if(utf){try{return decodeURIComponent(utf[1])}catch(_){}}const plain=value.match(/filename="([^"]+)"/i);return plain?plain[1]:fallback}
+    async function readJson(response){const text=await response.text();try{return JSON.parse(text)}catch(_){throw new Error(`서버 응답을 읽지 못했습니다. (HTTP ${response.status})`)}}
+    function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
+  </script>
+</body>
+</html>

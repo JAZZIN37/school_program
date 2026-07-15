@@ -1,0 +1,12 @@
+node_modules/
+backups/
+번역 프로그램/
+__pycache__/
+*.pyc
+translation.log
+sample.txt
+*.log
+*.pdf
+*.hwp
+*.hwpx
+!templates/*.hwpx
